@@ -1,0 +1,76 @@
+@page "/fetchproducts"
+@using ClientApp.Models
+@using ClientApp.Services
+@inject HttpClient Http
+@inject ProductCacheService ProductCache
+
+<h3>Product List</h3>
+
+@if (errorMessage != null)
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (products == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Name</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Category</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in products)
+            {
+                <tr>
+                    <td>@product.Id</td>
+                    <td>@product.Name</td>
+                    <td>@product.Price</td>
+                    <td>@product.Stock</td>
+                    <td>@product.Category?.Name</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private Product[]? products;
+    private string? errorMessage;
+
+    /// <summary>
+    /// Called when the component is initialized. Fetches product data from the API and handles errors.
+    /// Uses ProductCacheService to cache results and minimize server load.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        if (ProductCache.Products != null)
+        {
+            // Use cached products if available
+            products = ProductCache.Products;
+            return;
+        }
+        try
+        {
+            // Fetch product data from the API endpoint and deserialize into products array
+            products = await Http.GetFromJsonAsync<Product[]>("http://localhost:5174/api/products");
+            if (products != null)
+            {
+                ProductCache.SetProducts(products);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Store error message to display in the UI if the API call fails
+            errorMessage = $"Error loading products: {ex.Message}";
+        }
+    }
+}
+
